@@ -56,7 +56,7 @@ function App(){
    e.preventDefault();if(busy)return;
    if(isFind(request)){
      let payload;try{payload=findPayload(request)}catch(e){IE(e.message);return}
-     if(await submitJob('find_of_day_materials',payload)){SR({...request,customTheme:'',findBudget:'',note:''});T('Очередь')}
+     if(await submitJob('find_of_day_materials',payload)){SR({...request,findTheme:findThemes[0],customTheme:'',findBudget:'',note:''});T('Очередь')}
      return;
    }
    const links=[...new Set(request.links.trim().split(/\s+/).filter(Boolean))];
