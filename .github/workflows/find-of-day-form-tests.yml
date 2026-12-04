@@ -1,0 +1,38 @@
+name: Find of the Day form checks
+on:
+  push:
+    branches: [find-of-day-form]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s=Path("index.html").read_text()
+          script=re.search(r'<script type="module">([\s\S]*?)</script>',s).group(1)
+          Path("/tmp/hq.mjs").write_text(script)
+          start=script.index("const findThemes=")
+          end=script.index("const rubricNames=",start)
+          Path("/tmp/find-test.mjs").write_text("import assert from 'node:assert/strict';\n"+script[start:end]+"""
+          assert.equal(findThemes.length,10);
+          const input={format:'stories',rubric:'1',findTheme:findThemes[0],findSource:'all',findCount:'3',findBudget:'',note:''};
+          assert.equal(isFind(input),true);
+          assert.equal(isFind({...input,rubric:'2'}),false);
+          assert.equal(findPayload(input).slide_count,4);
+          const custom=findPayload({...input,findTheme:'custom',customTheme:'  Поло  ',findSource:'lamoda',findCount:'5',findBudget:'10000'});
+          assert.equal(custom.topic,'Поло');
+          assert.equal(custom.slide_count,6);
+          assert.equal(custom.mode,'original_materials');
+          assert.throws(()=>findPayload({...input,findTheme:'custom',customTheme:'  '}));
+          assert.throws(()=>findPayload({...input,findCount:'9'}));
+          assert.throws(()=>findPayload({...input,findSource:'unknown'}));
+          console.log('Find of the Day payload checks passed');
+          """)
+          PY
+          node --check /tmp/hq.mjs
+          node /tmp/find-test.mjs
